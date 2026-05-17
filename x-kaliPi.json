@@ -1,0 +1,848 @@
+{
+  "schema_version": "1.0.0",
+  "repo_name": "kali-rpi3-aplus",
+  "description": "Complete configuration and reference repository for Kali Linux on Raspberry Pi 3 Model A+",
+  "generated": "2025-05-17T00:00:00Z",
+  "authors": ["automation-engineer"],
+
+  "hardware": {
+    "board": {
+      "model": "Raspberry Pi 3 Model A+",
+      "revision": "9020e0",
+      "soc": "Broadcom BCM2837B0",
+      "architecture": "ARMv7l",
+      "bits": 32,
+      "form_factor": "pHAT",
+      "gpio_pins": 40,
+      "usb_ports": 1,
+      "hdmi_ports": 1,
+      "csi_ports": 1,
+      "dsi_ports": 1,
+      "release_date": "2018-11-15"
+    },
+    "cpu": {
+      "model": "ARM Cortex-A53",
+      "cores": 4,
+      "threads": 4,
+      "clock_mhz": 1400,
+      "architecture": "ARMv8 (32-bit mode)",
+      "l1_cache_kb": 16,
+      "l2_cache_kb": 512,
+      "instruction_set": "AArch32",
+      "vfp": true,
+      "neon": true,
+      "temperature_max_c": 85,
+      "throttle_temp_c": 80
+    },
+    "memory": {
+      "total_mb": 512,
+      "type": "LPDDR2",
+      "shared_with_gpu": true,
+      "gpu_split_mb_default": 64,
+      "gpu_split_mb_min": 16,
+      "gpu_split_mb_max": 256,
+      "effective_ram_mb_default": 448,
+      "note": "Pi 3 A+ has 512MB RAM, not 1GB. GPU memory is carved from total."
+    },
+    "storage": {
+      "interface": "microSD",
+      "slot_type": "push-push",
+      "recommended_class": "Class 10 / UHS-I U3 / A2",
+      "minimum_size_gb": 16,
+      "recommended_size_gb": 32,
+      "max_tested_gb": 128,
+      "speed_note": "A2-rated cards improve random I/O significantly on Pi"
+    },
+    "networking": {
+      "wifi": {
+        "chip": "Cypress CYW43455",
+        "standards": ["802.11b", "802.11g", "802.11n", "802.11ac"],
+        "bands": ["2.4GHz", "5GHz"],
+        "monitor_mode": false,
+        "packet_injection": false,
+        "interface_default": "wlan0",
+        "note": "Built-in WiFi cannot do monitor mode. Use USB adapter for pentesting."
+      },
+      "bluetooth": {
+        "version": "4.2",
+        "ble": true,
+        "chip": "Cypress CYW43455"
+      },
+      "ethernet": {
+        "onboard": false,
+        "note": "Pi 3 A+ has no onboard Ethernet. Use USB-to-Ethernet adapter."
+      }
+    },
+    "power": {
+      "connector": "micro USB",
+      "recommended_amps": 2.5,
+      "minimum_amps": 2.0,
+      "voltage_v": 5.0,
+      "max_consumption_w": 4.0,
+      "idle_consumption_w": 1.5,
+      "note": "Underpowering causes SD card corruption and random reboots"
+    },
+    "gpio": {
+      "total_pins": 40,
+      "usable_gpio": 26,
+      "voltage_v": 3.3,
+      "max_current_ma_per_pin": 16,
+      "max_current_ma_total": 50
+    }
+  },
+
+  "kali_image": {
+    "version": "2024.1",
+    "codename": "kali-rolling",
+    "architecture": "armhf",
+    "kernel": "6.6",
+    "filename": "kali-linux-2024.1-raspberry-pi-armhf.img.xz",
+    "compressed_size_gb": 1.3,
+    "uncompressed_size_gb": 3.5,
+    "download_url": "https://cdimage.kali.org/kali-2024.1/",
+    "checksum_url": "https://cdimage.kali.org/kali-2024.1/SHA256SUMS",
+    "checksum_algorithm": "SHA256",
+    "image_format": "img.xz",
+    "balena_compatible": true,
+    "rpi_imager_compatible": true,
+    "default_credentials": {
+      "username": "kali",
+      "password": "kali",
+      "warning": "CHANGE IMMEDIATELY ON FIRST LOGIN"
+    },
+    "default_hostname": "kali",
+    "ssh_enabled_default": true,
+    "desktop_environment": "Xfce",
+    "init_system": "systemd"
+  },
+
+  "flash_tools": {
+    "balena_etcher": {
+      "name": "Balena Etcher",
+      "version_tested": "1.19.x",
+      "platform": ["Windows", "macOS", "Linux"],
+      "download_url": "https://www.balena.io/etcher/",
+      "auto_decompress": true,
+      "auto_validate": true,
+      "notes": [
+        "Does NOT extract .img.xz — flash directly",
+        "Ignore 'format disk' popups after flash (Windows)",
+        "Run as Administrator if flash fails",
+        "Disable antivirus if blocked"
+      ],
+      "workflow": [
+        "Flash from file → select kali-linux-2024.1-raspberry-pi-armhf.img.xz",
+        "Select target → verify size matches SD card",
+        "Flash → confirm → wait 6-10 minutes",
+        "Green checkmark = success, eject safely"
+      ]
+    },
+    "rpi_imager": {
+      "name": "Raspberry Pi Imager",
+      "platform": ["Windows", "macOS", "Linux"],
+      "download_url": "https://www.raspberrypi.com/software/",
+      "auto_decompress": true,
+      "preconfigure_wifi": true,
+      "preconfigure_ssh": true
+    },
+    "dd": {
+      "platform": ["Linux", "macOS"],
+      "command": "xz -d < kali-linux-2024.1-raspberry-pi-armhf.img.xz | sudo dd of=/dev/sdX bs=4M status=progress",
+      "verify_command": "sudo dd if=/dev/sdX bs=4M count=512 | sha256sum"
+    }
+  },
+
+  "post_install": {
+    "first_boot": {
+      "wait_seconds": 90,
+      "what_happens": [
+        "Filesystem resize to fill SD card",
+        "SSH key generation",
+        "Service initialization",
+        "Network interface detection"
+      ],
+      "indicators": {
+        "power_led": "Solid red",
+        "activity_led": "Blinking green"
+      }
+    },
+    "find_ip": {
+      "methods": [
+        {
+          "name": "Hostname ping",
+          "command": "ping kali.local",
+          "platform": "Windows/macOS/Linux",
+          "reliability": "Medium"
+        },
+        {
+          "name": "Router DHCP table",
+          "url": ["192.168.1.1", "192.168.0.1"],
+          "look_for": "kali",
+          "reliability": "High"
+        },
+        {
+          "name": "nmap scan",
+          "command": "nmap -sn 192.168.1.0/24",
+          "reliability": "High"
+        },
+        {
+          "name": "arp-scan (Linux)",
+          "command": "sudo arp-scan -l | grep -i raspberry",
+          "reliability": "High"
+        }
+      ]
+    },
+    "ssh_connect": {
+      "command": "ssh kali@<ip-address>",
+      "port": 22,
+      "default_user": "kali",
+      "default_pass": "kali",
+      "windows_client": "Built-in OpenSSH (PowerShell) or PuTTY",
+      "accept_host_key": "Type yes on first connection"
+    },
+    "immediate_actions": [
+      {
+        "priority": 1,
+        "action": "Change default password",
+        "command": "passwd",
+        "reason": "Default kali/kali is a security risk"
+      },
+      {
+        "priority": 2,
+        "action": "Update package lists",
+        "command": "sudo apt update",
+        "reason": "Ensure latest package metadata"
+      },
+      {
+        "priority": 3,
+        "action": "Set hostname",
+        "command": "sudo hostnamectl set-hostname kali-rpi3",
+        "reason": "Identify device on network"
+      },
+      {
+        "priority": 4,
+        "action": "Configure timezone",
+        "command": "sudo timedatectl set-timezone America/Chicago",
+        "reason": "Accurate timestamps in logs"
+      }
+    ]
+  },
+
+  "kali_metapackages": {
+    "recommended_for_rpi3a": "kali-linux-core",
+    "packages": [
+      {
+        "name": "kali-linux-core",
+        "size_mb": 500,
+        "install_time_min": 20,
+        "ram_requirement_mb": 256,
+        "recommended": true,
+        "install_command": "sudo apt install -y kali-linux-core",
+        "includes": [
+          "metasploit-framework",
+          "nmap",
+          "wireshark",
+          "burpsuite",
+          "john",
+          "hashcat",
+          "hydra",
+          "sqlmap",
+          "aircrack-ng",
+          "netcat",
+          "tcpdump"
+        ]
+      },
+      {
+        "name": "kali-linux-default",
+        "size_mb": 1200,
+        "install_time_min": 35,
+        "ram_requirement_mb": 512,
+        "recommended": false,
+        "install_command": "sudo apt install -y kali-linux-default",
+        "note": "Pushes RAM limits on 512MB Pi 3 A+"
+      },
+      {
+        "name": "kali-linux-large",
+        "size_mb": 2000,
+        "install_time_min": 60,
+        "ram_requirement_mb": 512,
+        "recommended": false,
+        "install_command": "sudo apt install -y kali-linux-large",
+        "note": "NOT recommended - will thrash swap on 512MB RAM"
+      },
+      {
+        "name": "kali-tools-wireless",
+        "size_mb": 300,
+        "install_time_min": 10,
+        "recommended": true,
+        "install_command": "sudo apt install -y kali-tools-wireless",
+        "note": "Requires USB WiFi adapter with monitor mode support",
+        "includes": [
+          "aircrack-ng",
+          "airmon-ng",
+          "airodump-ng",
+          "kismet",
+          "reaver",
+          "wifite",
+          "hostapd",
+          "dnsmasq"
+        ]
+      },
+      {
+        "name": "kali-tools-web",
+        "size_mb": 400,
+        "install_time_min": 12,
+        "recommended": true,
+        "install_command": "sudo apt install -y kali-tools-web",
+        "includes": [
+          "burpsuite",
+          "sqlmap",
+          "nikto",
+          "wfuzz",
+          "gobuster",
+          "dirb",
+          "whatweb",
+          "wafw00f"
+        ]
+      }
+    ]
+  },
+
+  "wifi_usb_adapters": {
+    "note": "Built-in WiFi (CYW43455) does NOT support monitor mode. USB adapter required for pentesting.",
+    "pi3a_usb_constraint": "Pi 3 A+ has only ONE USB port. Use powered USB hub for multiple devices.",
+    "compatible_adapters": [
+      {
+        "chipset": "Atheros AR9271",
+        "common_models": ["Alfa AWUS036NHA", "TP-Link TL-WN722N v1"],
+        "bands": ["2.4GHz"],
+        "monitor_mode": true,
+        "packet_injection": true,
+        "kali_driver": "ath9k_htc",
+        "driver_included": true,
+        "plug_and_play": true,
+        "install_command": null,
+        "rating": "Excellent",
+        "note": "Best 2.4GHz option. Works out of the box on Kali."
+      },
+      {
+        "chipset": "Realtek RTL8812AU",
+        "common_models": ["Alfa AWUS036ACH", "Alfa AWUS036AC"],
+        "bands": ["2.4GHz", "5GHz"],
+        "monitor_mode": true,
+        "packet_injection": true,
+        "kali_driver": "rtl8812au",
+        "driver_included": false,
+        "plug_and_play": false,
+        "install_command": "sudo apt install -y realtek-rtl88xxau-dkms",
+        "rating": "Good",
+        "note": "Dual-band. Needs driver install. High power draw."
+      },
+      {
+        "chipset": "Realtek RTL8814AU",
+        "common_models": ["Alfa AWUS1900"],
+        "bands": ["2.4GHz", "5GHz"],
+        "monitor_mode": true,
+        "packet_injection": true,
+        "kali_driver": "rtl8814au",
+        "driver_included": false,
+        "plug_and_play": false,
+        "install_command": "sudo apt install -y realtek-rtl88xxau-dkms",
+        "rating": "Good",
+        "note": "4 antennas. Very high power — needs powered USB hub on Pi 3 A+."
+      },
+      {
+        "chipset": "MediaTek MT7612U",
+        "common_models": ["Alfa AWUS036ACM"],
+        "bands": ["2.4GHz", "5GHz"],
+        "monitor_mode": true,
+        "packet_injection": true,
+        "kali_driver": "mt76x2u",
+        "driver_included": true,
+        "plug_and_play": true,
+        "install_command": null,
+        "rating": "Excellent",
+        "note": "Best dual-band option. Native Linux kernel driver. Reliable."
+      },
+      {
+        "chipset": "Ralink RT3070",
+        "common_models": ["Alfa AWUS036NH", "various TP-Link"],
+        "bands": ["2.4GHz"],
+        "monitor_mode": true,
+        "packet_injection": true,
+        "kali_driver": "rt2800usb",
+        "driver_included": true,
+        "plug_and_play": true,
+        "install_command": null,
+        "rating": "Good",
+        "note": "Older chipset but extremely reliable. No driver install needed."
+      },
+      {
+        "chipset": "Realtek RTL8188EUS",
+        "common_models": ["Various cheap adapters"],
+        "bands": ["2.4GHz"],
+        "monitor_mode": true,
+        "packet_injection": false,
+        "kali_driver": "rtl8188eus",
+        "driver_included": false,
+        "plug_and_play": false,
+        "install_command": "sudo apt install -y realtek-rtl8188eus-dkms",
+        "rating": "Poor",
+        "note": "No packet injection. Limited use for pentesting."
+      }
+    ],
+    "identify_your_adapter": {
+      "command": "lsusb",
+      "output_example": "Bus 001 Device 002: ID 0bda:8812 Realtek Semiconductor RTL8812AU",
+      "id_lookup": {
+        "0bda:8812": "RTL8812AU - needs rtl88xxau-dkms",
+        "0bda:8814": "RTL8814AU - needs rtl88xxau-dkms",
+        "0cf3:9271": "AR9271 - plug and play",
+        "148f:7612": "MT7612U - plug and play",
+        "148f:3070": "RT3070 - plug and play",
+        "0bda:8179": "RTL8188EUS - needs rtl8188eus-dkms",
+        "0bda:b812": "RTL88x2BU - needs rtl88x2bu-dkms"
+      }
+    },
+    "setup_commands": {
+      "check_interface": "ip link show",
+      "set_monitor_mode": [
+        "sudo airmon-ng check kill",
+        "sudo airmon-ng start wlan1"
+      ],
+      "verify_monitor": "iwconfig wlan1mon",
+      "scan_networks": "sudo airodump-ng wlan1mon",
+      "stop_monitor": "sudo airmon-ng stop wlan1mon"
+    }
+  },
+
+  "system_config": {
+    "gpu_memory": {
+      "file": "/boot/config.txt",
+      "parameter": "gpu_mem",
+      "default_mb": 64,
+      "headless_mb": 16,
+      "desktop_mb": 64,
+      "max_mb": 256,
+      "set_command": "echo 'gpu_mem=16' | sudo tee -a /boot/config.txt"
+    },
+    "swap": {
+      "file": "/etc/dphys-swapfile",
+      "parameter": "CONF_SWAPSIZE",
+      "default_mb": 100,
+      "recommended_mb": 1024,
+      "set_commands": [
+        "sudo dphys-swapfile swapoff",
+        "sudo sed -i 's/CONF_SWAPSIZE=.*/CONF_SWAPSIZE=1024/' /etc/dphys-swapfile",
+        "sudo dphys-swapfile setup",
+        "sudo dphys-swapfile swapon"
+      ],
+      "verify_command": "free -h"
+    },
+    "overclock": {
+      "warning": "Voids warranty. Requires heatsink. May cause instability.",
+      "file": "/boot/config.txt",
+      "stable_settings": {
+        "arm_freq": 1500,
+        "over_voltage": 4,
+        "gpu_freq": 500,
+        "sdram_freq": 500
+      },
+      "apply_commands": [
+        "sudo bash -c 'echo \"arm_freq=1500\" >> /boot/config.txt'",
+        "sudo bash -c 'echo \"over_voltage=4\" >> /boot/config.txt'"
+      ],
+      "temp_monitor_command": "watch -n 1 vcgencmd measure_temp"
+    },
+    "kernel_tuning": {
+      "file": "/etc/sysctl.conf",
+      "parameters": {
+        "vm.swappiness": 40,
+        "vm.dirty_ratio": 10,
+        "vm.dirty_background_ratio": 5,
+        "net.core.rmem_max": 16777216,
+        "net.core.wmem_max": 16777216,
+        "kernel.perf_event_paranoid": 1
+      },
+      "apply_command": "sudo sysctl -p /etc/sysctl.conf"
+    },
+    "io_scheduler": {
+      "device": "/sys/block/mmcblk0/queue/scheduler",
+      "recommended": "deadline",
+      "current_command": "cat /sys/block/mmcblk0/queue/scheduler",
+      "set_command": "echo deadline | sudo tee /sys/block/mmcblk0/queue/scheduler"
+    }
+  },
+
+  "ssh_hardening": {
+    "config_file": "/etc/ssh/sshd_config",
+    "backup_command": "sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak",
+    "settings": {
+      "PermitRootLogin": "no",
+      "PasswordAuthentication": "no",
+      "PubkeyAuthentication": "yes",
+      "PermitEmptyPasswords": "no",
+      "MaxAuthTries": 3,
+      "LoginGraceTime": 30,
+      "ClientAliveInterval": 300,
+      "ClientAliveCountMax": 2,
+      "X11Forwarding": "no"
+    },
+    "generate_key_pair": {
+      "on_client": "ssh-keygen -t ed25519 -C kali-rpi3",
+      "copy_to_pi_linux_mac": "ssh-copy-id kali@<ip-address>",
+      "copy_to_pi_windows": [
+        "$pub = Get-Content ~/.ssh/id_ed25519.pub",
+        "ssh kali@<ip-address> 'mkdir -p ~/.ssh && echo $pub >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'"
+      ]
+    },
+    "restart_command": "sudo systemctl restart ssh",
+    "test_command": "sudo sshd -t"
+  },
+
+  "firewall": {
+    "tool": "ufw",
+    "install_command": "sudo apt install -y ufw",
+    "rules": [
+      "sudo ufw default deny incoming",
+      "sudo ufw default allow outgoing",
+      "sudo ufw limit 22/tcp",
+      "sudo ufw --force enable"
+    ],
+    "status_command": "sudo ufw status verbose",
+    "allow_additional_port": "sudo ufw allow <port>/tcp"
+  },
+
+  "wifi_config": {
+    "tool": "nmcli",
+    "list_networks": "sudo nmcli dev wifi list",
+    "connect": "sudo nmcli dev wifi connect \"SSID\" password \"PASSWORD\"",
+    "status": "nmcli dev status",
+    "show_connections": "nmcli connection show",
+    "interface_status": "ip addr show wlan0",
+    "static_ip": {
+      "commands": [
+        "sudo nmcli con mod \"SSID\" ipv4.addresses 192.168.1.100/24",
+        "sudo nmcli con mod \"SSID\" ipv4.gateway 192.168.1.1",
+        "sudo nmcli con mod \"SSID\" ipv4.dns \"8.8.8.8 1.1.1.1\"",
+        "sudo nmcli con mod \"SSID\" ipv4.method manual",
+        "sudo nmcli con up \"SSID\""
+      ]
+    }
+  },
+
+  "tools": {
+    "network_recon": [
+      {
+        "name": "nmap",
+        "install": "sudo apt install -y nmap",
+        "basic_scan": "nmap -sV -sC <target>",
+        "full_scan": "nmap -A -T4 <target>",
+        "ping_sweep": "nmap -sn 192.168.1.0/24"
+      },
+      {
+        "name": "netdiscover",
+        "install": "sudo apt install -y netdiscover",
+        "command": "sudo netdiscover -r 192.168.1.0/24"
+      },
+      {
+        "name": "masscan",
+        "install": "sudo apt install -y masscan",
+        "command": "sudo masscan -p1-65535 <target> --rate=1000"
+      }
+    ],
+    "wireless": [
+      {
+        "name": "aircrack-ng",
+        "install": "sudo apt install -y aircrack-ng",
+        "monitor_start": "sudo airmon-ng start wlan1",
+        "capture": "sudo airodump-ng wlan1mon",
+        "crack_wpa": "aircrack-ng -w /usr/share/wordlists/rockyou.txt capture.cap"
+      },
+      {
+        "name": "wifite",
+        "install": "sudo apt install -y wifite",
+        "command": "sudo wifite",
+        "note": "Automated WiFi auditing tool"
+      },
+      {
+        "name": "kismet",
+        "install": "sudo apt install -y kismet",
+        "command": "sudo kismet",
+        "note": "Passive WiFi monitoring and logging"
+      },
+      {
+        "name": "hostapd-wpe",
+        "install": "sudo apt install -y hostapd-wpe",
+        "note": "Rogue AP for credential capture"
+      }
+    ],
+    "exploitation": [
+      {
+        "name": "metasploit-framework",
+        "install": "sudo apt install -y metasploit-framework",
+        "start": "msfconsole",
+        "init_db": "sudo msfdb init",
+        "update": "sudo msfupdate",
+        "pi_note": "Slow to start on Pi 3 A+ — allow 60-90 seconds"
+      }
+    ],
+    "passwords": [
+      {
+        "name": "john",
+        "install": "sudo apt install -y john",
+        "command": "john --wordlist=/usr/share/wordlists/rockyou.txt hash.txt",
+        "pi_note": "CPU-limited on Pi — use for small hash sets only"
+      },
+      {
+        "name": "hashcat",
+        "install": "sudo apt install -y hashcat",
+        "pi_note": "GPU acceleration not available on Pi ARM — very slow"
+      },
+      {
+        "name": "hydra",
+        "install": "sudo apt install -y hydra",
+        "command": "hydra -l admin -P /usr/share/wordlists/rockyou.txt <target> http-post-form"
+      }
+    ],
+    "web": [
+      {
+        "name": "sqlmap",
+        "install": "sudo apt install -y sqlmap",
+        "command": "sqlmap -u \"http://target/page?id=1\" --dbs"
+      },
+      {
+        "name": "nikto",
+        "install": "sudo apt install -y nikto",
+        "command": "nikto -h <target>"
+      },
+      {
+        "name": "gobuster",
+        "install": "sudo apt install -y gobuster",
+        "command": "gobuster dir -u http://target -w /usr/share/wordlists/dirbuster/directory-list-2.3-medium.txt"
+      }
+    ],
+    "sniffing": [
+      {
+        "name": "wireshark",
+        "install": "sudo apt install -y wireshark",
+        "cli_command": "sudo tshark -i wlan0",
+        "capture_command": "sudo tshark -i wlan0 -w capture.pcap"
+      },
+      {
+        "name": "tcpdump",
+        "install": "sudo apt install -y tcpdump",
+        "command": "sudo tcpdump -i wlan0 -w capture.pcap"
+      },
+      {
+        "name": "bettercap",
+        "install": "sudo apt install -y bettercap",
+        "command": "sudo bettercap -iface wlan0"
+      }
+    ],
+    "wordlists": {
+      "rockyou_location": "/usr/share/wordlists/rockyou.txt",
+      "decompress": "sudo gunzip /usr/share/wordlists/rockyou.txt.gz",
+      "seclists_install": "sudo apt install -y seclists",
+      "seclists_location": "/usr/share/seclists/"
+    }
+  },
+
+  "performance": {
+    "expected": {
+      "boot_time_seconds": 90,
+      "msfconsole_start_seconds": 90,
+      "nmap_scan_speed": "Moderate",
+      "hashcat_speed": "Very slow (no GPU)",
+      "aircrack_speed": "Slow (CPU only)"
+    },
+    "monitoring_commands": {
+      "cpu_temp": "vcgencmd measure_temp",
+      "cpu_freq": "vcgencmd measure_clock arm",
+      "throttle_status": "vcgencmd get_throttled",
+      "memory_usage": "free -h",
+      "disk_usage": "df -h",
+      "top_processes": "top -b -n 1 | head -20",
+      "io_stats": "iostat -x 1 5"
+    },
+    "throttle_codes": {
+      "0x0": "No throttling",
+      "0x1": "Under-voltage detected",
+      "0x2": "Arm frequency capped",
+      "0x4": "Currently throttled",
+      "0x8": "Soft temperature limit active",
+      "0x10000": "Under-voltage has occurred",
+      "0x20000": "Arm frequency cap has occurred",
+      "0x40000": "Throttling has occurred"
+    }
+  },
+
+  "troubleshooting": {
+    "usb_dongle_no_response": {
+      "symptoms": ["lsusb shows nothing", "no wlan1 interface", "no Windows notification"],
+      "diagnostics": [
+        "lsusb",
+        "dmesg | tail -20",
+        "ip link show",
+        "journalctl -xe | grep -i usb"
+      ],
+      "fixes": [
+        "Try different USB port",
+        "Use powered USB hub (Pi 3 A+ single port may undervolt)",
+        "Check adapter with different machine to confirm it works",
+        "sudo modprobe <driver_name>",
+        "sudo apt install -y linux-headers-$(uname -r)"
+      ]
+    },
+    "driver_not_loaded": {
+      "symptoms": ["lsusb shows device but no wlan1"],
+      "commands": [
+        "dmesg | grep -i usb",
+        "dmesg | grep -i wlan",
+        "lsmod | grep rtl",
+        "sudo modprobe rtl8812au"
+      ],
+      "rtl8812au_fix": [
+        "sudo apt update",
+        "sudo apt install -y realtek-rtl88xxau-dkms",
+        "sudo modprobe 88XXau",
+        "ip link show"
+      ],
+      "mt7612u_fix": [
+        "sudo modprobe mt76x2u",
+        "ip link show"
+      ]
+    },
+    "monitor_mode_fail": {
+      "symptoms": ["airmon-ng fails", "interface won't enter monitor mode"],
+      "commands": [
+        "sudo airmon-ng check kill",
+        "sudo systemctl stop NetworkManager",
+        "sudo airmon-ng start wlan1",
+        "iwconfig"
+      ]
+    },
+    "sd_card_corruption": {
+      "symptoms": ["filesystem errors", "read-only filesystem", "boot failure"],
+      "causes": ["Power supply too weak", "Improper shutdown", "Low-quality SD card"],
+      "fix": [
+        "Boot from another device",
+        "sudo fsck /dev/mmcblk0p2",
+        "Re-flash if unrecoverable"
+      ],
+      "prevention": [
+        "Use 2.5A+ power supply",
+        "Always sudo shutdown -h now before removing power",
+        "Use A2-rated SD card"
+      ]
+    },
+    "ssh_connection_refused": {
+      "symptoms": ["ssh: connect to host port 22: Connection refused"],
+      "fixes": [
+        "Wait 90 seconds after power on",
+        "ping <ip> to confirm reachability",
+        "sudo systemctl status ssh",
+        "sudo systemctl start ssh",
+        "sudo systemctl enable ssh"
+      ]
+    },
+    "out_of_memory": {
+      "symptoms": ["OOM killer messages", "processes killed randomly", "system unresponsive"],
+      "commands": [
+        "free -h",
+        "dmesg | grep -i 'out of memory'",
+        "sudo dphys-swapfile setup"
+      ],
+      "fixes": [
+        "Increase swap to 1024MB",
+        "Reduce gpu_mem to 16 in /boot/config.txt",
+        "Use kali-linux-core instead of larger metapackage",
+        "Kill unnecessary services: sudo systemctl disable bluetooth"
+      ]
+    }
+  },
+
+  "useful_commands": {
+    "system_info": [
+      "uname -a",
+      "cat /proc/cpuinfo | grep 'Model'",
+      "vcgencmd measure_temp",
+      "vcgencmd get_throttled",
+      "free -h",
+      "df -h",
+      "ip addr"
+    ],
+    "network": [
+      "ip link show",
+      "ip addr show",
+      "nmcli dev status",
+      "nmcli dev wifi list",
+      "ss -tlnp",
+      "netstat -tulnp"
+    ],
+    "wireless_check": [
+      "lsusb",
+      "iwconfig",
+      "iw dev",
+      "iw list | grep -A 10 'Supported interface modes'"
+    ],
+    "services": [
+      "sudo systemctl status ssh",
+      "sudo systemctl status NetworkManager",
+      "sudo systemctl list-units --type=service --state=running"
+    ],
+    "logs": [
+      "sudo journalctl -xe",
+      "sudo dmesg | tail -50",
+      "sudo tail -f /var/log/syslog",
+      "sudo tail -f /var/log/auth.log"
+    ],
+    "shutdown": [
+      "sudo shutdown -h now",
+      "sudo reboot",
+      "sudo shutdown -h +5"
+    ]
+  },
+
+  "windows11_host": {
+    "flash_workflow": {
+      "tool": "Balena Etcher",
+      "steps": [
+        "Insert SD card into USB reader",
+        "Plug USB reader into Windows PC",
+        "Ignore any 'Format disk?' popup - click Cancel",
+        "Open Balena Etcher",
+        "Flash from file → select kali-linux-2024.1-raspberry-pi-armhf.img.xz",
+        "Select target → verify size matches SD card capacity",
+        "Flash → confirm → wait 6-10 minutes",
+        "Ignore Windows format popups after flash",
+        "Eject via File Explorer right-click",
+        "Insert into Pi 3 A+"
+      ],
+      "warnings": [
+        "VERIFY device size before flashing - wrong device = data loss",
+        "16GB card shows as ~14.9GB in Windows",
+        "Do NOT extract .img.xz - Balena handles it"
+      ]
+    },
+    "ssh_from_windows": {
+      "built_in": "ssh kali@<ip-address>",
+      "putty_download": "https://www.putty.org/",
+      "winscp_download": "https://winscp.net/",
+      "file_transfer_to_pi": "scp C:\\path\\file.txt kali@<ip>:~/",
+      "file_transfer_from_pi": "scp kali@<ip>:~/file.txt C:\\Users\\username\\Downloads\\"
+    }
+  },
+
+  "references": {
+    "kali_download": "https://www.kali.org/get-kali/#kali-arm",
+    "kali_rpi_docs": "https://www.kali.org/docs/arm/raspberry-pi-3/",
+    "rpi3a_specs": "https://www.raspberrypi.com/products/raspberry-pi-3-model-a-plus/",
+    "balena_etcher": "https://www.balena.io/etcher/",
+    "kali_tools": "https://www.kali.org/tools/",
+    "aircrack_docs": "https://www.aircrack-ng.org/documentation.html",
+    "metasploit_docs": "https://docs.metasploit.com/",
+    "usb_id_database": "https://devicehunt.com/",
+    "rtl88xxau_driver": "https://github.com/aircrack-ng/rtl8812au"
+  }
+}
